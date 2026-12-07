@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+.DS_Store
+
+# NOTE: Do NOT ignore .idea/, .junie/, or .air/ — Cloud9 x JetBrains Hackathon
+# explicitly encourages committing JetBrains workspace metadata as supporting evidence!

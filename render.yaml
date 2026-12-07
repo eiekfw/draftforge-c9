@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: draftforge-c9
+    runtime: static
+    buildCommand: npm ci && npm test && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
