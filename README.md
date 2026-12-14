@@ -2,6 +2,10 @@
 
 Built for **Cloud9 × JetBrains: Sky's The Limit Hackathon 2026** — **Category 2 (League of Legends: Macro Scouting & Draft Management System)**.
 
+- **Live Demo:** https://eiekfw.github.io/draftforge-c9/
+- **Video Demo:** https://youtu.be/c2kJ9AmgoaA
+- **License:** MIT (`./LICENSE`)
+
 DraftForge C9 replaces fragmented coaching spreadsheets with a unified, broadcast-grade coaching terminal combining **Hard/Soft Fearless Draft BO3/BO5 orchestration**, **interactive 0–14m Summoner's Rift macro scouting**, **official GRID Esports JSON/JSONL ingestion**, and an **offline-first Tactical Co-Pilot**.
 
 ---
