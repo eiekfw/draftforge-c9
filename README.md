@@ -15,12 +15,12 @@ DraftForge C9 replaces fragmented coaching spreadsheets with a unified, broadcas
 1. **Modular Fearless Draft War Room (BO3 / BO5)**
    - Authentic 20-turn League of Legends Tournament Draft order (`B1–R3` bans → `B1–R3` picks → `R4–B5` bans → `R4–B5` picks).
    - Full **Hard Fearless** (global cross-game lockout), **Soft Fearless** (team-specific lockout), and **Standard** rulesets with live side-swap support.
-   - **Fearless Lockout Vault & Role Depletion Meter**: Tracks every locked champion across Games 1–5 and flags `PRESSURED` / `CRITICAL` role pool depletion.
-   - **What-If Scenario Branching**: Snapshot and compare alternative draft trees (`Branch A` vs `Branch B`) with real-time Damage Split (AD/AP/Tank), Power Spike Curves (`0–15m`, `15–28m`, `28m+`), and automated composition skew warnings.
+   - **Fearless Lockout Vault, Role Depletion & 3-Second `Sim G1→G5 Pinch (40)`**: Animates full BO5 pool exhaustion across Games 1–5 (sealing 40 unique champions), flags `PRESSURED` / `CRITICAL` role depletion, and surfaces the **Top 3 Game 5 Target Bans** against the opponent's remaining comfort pool.
+   - **What-If Scenario Branching + 5-Axis Win-Condition Radar**: Snapshot and compare alternative draft trees (`Branch A` vs `Branch B`) with an interactive **5-Axis SVG Radar Chart** (`Early`, `Obj`, `Teamfight`, `Scaling`, `Synergy`), Damage Split, Power Spike Curves, and automated composition skew warnings.
    - **Tactical AI Co-Pilot**: Deterministic multi-factor recommendation engine (zero API key required) plus optional client-side **Gemini 2.0 Coach Synthesis**.
 
 2. **Automated Macro Scouting & Opponent Tendency Dossier**
-   - Interactive **Summoner's Rift Tactical SVG Heatmap** plotting 0–14m Jungle Pathing, Voidgrubs/Dragon setups, Vision Ward timings, and First Blood clusters.
+   - Interactive **Summoner's Rift Tactical SVG Heatmap** with a **`00:00 → 14:00` Macro Clock Scrubber & Play/Pause Tempo** plotting Jungle Pathing, Voidgrubs/Dragon setups, Vision Ward timings, and First Blood clusters.
    - Head-to-Head Side-Bias (`Blue` vs `Red` WR), Objective Trade Priority (`Voidgrubs` vs `First Dragon`), Lane-Swap %, and `GD@14` deltas.
    - **Roster Fearless Resilience Matrix**: Cross-references opponent champion pools directly against your live BO5 Fearless Vault to expose Game 4–5 target-ban pinch opportunities.
 

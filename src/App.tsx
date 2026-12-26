@@ -22,6 +22,7 @@ import {
   TOURNAMENT_DRAFT_ORDER,
   createFreshBo5Series,
   createGame4ExtremePinchSeries,
+  createGame5PinchSeries,
   createSeededBo5Series,
   createSeededBranches,
   getNextTurnSpec,
@@ -126,6 +127,11 @@ export default function App() {
     } else if (preset === 'G4_EXTREME_PINCH') {
       setGames(createGame4ExtremePinchSeries('c9', opponentId));
       setActiveGameNumber(4);
+      setFearlessMode('HARD_FEARLESS');
+      setSeriesFormat('BO5');
+    } else if (preset === 'G5_PINCH') {
+      setGames(createGame5PinchSeries('c9', opponentId));
+      setActiveGameNumber(5);
       setFearlessMode('HARD_FEARLESS');
       setSeriesFormat('BO5');
     } else {
@@ -534,7 +540,7 @@ export default function App() {
             DraftForge C9 · Cloud9 × JetBrains Sky&apos;s The Limit Hackathon 2026 (Category 2: League of Legends)
           </span>
           <span className="font-mono text-[#785A28]">
-            Hextech Broadcast Edition · GRID Schema Ready · MIT Licensed
+            Curated Patch 15.2 Sample · Upload Live GRID JSON/JSONL · MIT Licensed
           </span>
         </div>
       </footer>

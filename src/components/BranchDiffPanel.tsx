@@ -167,34 +167,143 @@ export function BranchDiffPanel({
             </div>
           </div>
 
-          {/* Numeric Delta Strip (Branch B minus Branch A) */}
-          <div className="grid grid-cols-4 gap-1.5 border-t border-[#463714]/70 pt-2 font-mono text-[10px] tabular-nums">
-            {(
-              [
-                ['Synergy Δ', diff.blueSynergyDelta],
-                ['0–15m Δ', diff.blueEarlyDelta],
-                ['15–28m Δ', diff.blueMidDelta],
-                ['28m+ Δ', diff.blueLateDelta],
-              ] as const
-            ).map(([label, delta]) => (
-              <div
-                key={label}
-                className="rounded-[2px] border border-[#463714]/60 bg-[#091428] px-2 py-1 text-center"
-              >
-                <div className="text-[#A09B8C]">{label}</div>
-                <div
-                  className={`font-bold ${
-                    delta > 0
-                      ? 'text-[#0AC8B9]'
-                      : delta < 0
-                      ? 'text-[#E85B5E]'
-                      : 'text-[#F0E6D2]'
-                  }`}
+          {/* 5-Axis Win-Condition Radar Chart (Branch A Teal vs Branch B Gold) */}
+          <div className="grid grid-cols-1 gap-2.5 border-t border-[#463714]/70 pt-2.5 sm:grid-cols-[170px_1fr] items-center">
+            {(() => {
+              const axes = [
+                {
+                  label: 'Early',
+                  a: diff.blueEvalA.earlyPower,
+                  b: diff.blueEvalB.earlyPower,
+                },
+                {
+                  label: 'Obj',
+                  a: diff.blueEvalA.midPower,
+                  b: diff.blueEvalB.midPower,
+                },
+                {
+                  label: 'Teamfight',
+                  a: Math.round((diff.blueEvalA.engage + diff.blueEvalA.peel) / 2),
+                  b: Math.round((diff.blueEvalB.engage + diff.blueEvalB.peel) / 2),
+                },
+                {
+                  label: 'Scaling',
+                  a: diff.blueEvalA.latePower,
+                  b: diff.blueEvalB.latePower,
+                },
+                {
+                  label: 'Synergy',
+                  a: diff.blueEvalA.synergyScore,
+                  b: diff.blueEvalB.synergyScore,
+                },
+              ];
+              const cx = 80;
+              const cy = 66;
+              const rMax = 44;
+              const pt = (idx: number, val: number) => {
+                const ang = -Math.PI / 2 + (idx * 2 * Math.PI) / axes.length;
+                const r = (Math.max(15, Math.min(100, val)) / 100) * rMax;
+                return `${(cx + Math.cos(ang) * r).toFixed(1)},${(cy + Math.sin(ang) * r).toFixed(1)}`;
+              };
+              const polyA = axes.map((ax, i) => pt(i, ax.a)).join(' ');
+              const polyB = axes.map((ax, i) => pt(i, ax.b)).join(' ');
+              return (
+                <svg
+                  viewBox="0 0 160 132"
+                  className="mx-auto h-[126px] w-[160px]"
+                  role="img"
+                  aria-label="5-axis win-condition radar comparing Branch A vs Branch B"
                 >
-                  {formatDelta(delta)}
-                </div>
+                  {[0.35, 0.68, 1].map((frac) => (
+                    <polygon
+                      key={frac}
+                      points={axes.map((_, i) => pt(i, frac * 100)).join(' ')}
+                      fill="none"
+                      stroke="#463714"
+                      strokeWidth="0.8"
+                    />
+                  ))}
+                  {axes.map((ax, i) => {
+                    const ang = -Math.PI / 2 + (i * 2 * Math.PI) / axes.length;
+                    const lx = cx + Math.cos(ang) * (rMax + 14);
+                    const ly = cy + Math.sin(ang) * (rMax + 11) + 2.5;
+                    return (
+                      <g key={ax.label}>
+                        <line
+                          x1={cx}
+                          y1={cy}
+                          x2={cx + Math.cos(ang) * rMax}
+                          y2={cy + Math.sin(ang) * rMax}
+                          stroke="#463714"
+                          strokeWidth="0.7"
+                        />
+                        <text
+                          x={lx}
+                          y={ly}
+                          textAnchor="middle"
+                          fontSize="7.5"
+                          fontFamily="JetBrains Mono"
+                          fill="#A09B8C"
+                        >
+                          {ax.label}
+                        </text>
+                      </g>
+                    );
+                  })}
+                  <polygon
+                    points={polyA}
+                    fill="rgba(10, 200, 185, 0.24)"
+                    stroke="#0AC8B9"
+                    strokeWidth="1.6"
+                  />
+                  <polygon
+                    points={polyB}
+                    fill="rgba(232, 185, 86, 0.22)"
+                    stroke="#E8B956"
+                    strokeWidth="1.6"
+                  />
+                </svg>
+              );
+            })()}
+
+            {/* Numeric Delta Strip (Branch B minus Branch A) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between font-mono text-[10px] text-[#A09B8C]">
+                <span>5-AXIS WIN-CONDITION RADAR</span>
+                <span>
+                  <span className="text-[#0AC8B9]">■ A</span> vs{' '}
+                  <span className="text-[#E8B956]">■ B</span>
+                </span>
               </div>
-            ))}
+              <div className="grid grid-cols-2 gap-1.5 font-mono text-[10px] tabular-nums sm:grid-cols-4">
+                {(
+                  [
+                    ['Synergy Δ', diff.blueSynergyDelta],
+                    ['0–15m Δ', diff.blueEarlyDelta],
+                    ['15–28m Δ', diff.blueMidDelta],
+                    ['28m+ Δ', diff.blueLateDelta],
+                  ] as const
+                ).map(([label, delta]) => (
+                  <div
+                    key={label}
+                    className="rounded-[2px] border border-[#463714]/60 bg-[#091428] px-2 py-1 text-center"
+                  >
+                    <div className="text-[#A09B8C]">{label}</div>
+                    <div
+                      className={`font-bold ${
+                        delta > 0
+                          ? 'text-[#0AC8B9]'
+                          : delta < 0
+                          ? 'text-[#E85B5E]'
+                          : 'text-[#F0E6D2]'
+                      }`}
+                    >
+                      {formatDelta(delta)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}

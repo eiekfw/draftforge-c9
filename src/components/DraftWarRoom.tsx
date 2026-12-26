@@ -28,6 +28,7 @@ import { CHAMPIONS, CHAMPION_MAP, ROLES, getChampionSplashUrl } from '../data/ch
 import {
   TOURNAMENT_DRAFT_ORDER,
   assignRolesToPicks,
+  computeGame5TargetBans,
   computeRoleDepletion,
   evaluateComposition,
   getFearlessLockouts,
@@ -43,7 +44,7 @@ import { ROLE_LABELS, RoleIcon } from './RoleIcon';
 import { DraftMatchupCurve } from './DraftMatchupCurve';
 import { BranchDiffPanel } from './BranchDiffPanel';
 
-export type SeriesPresetId = 'G3_LIVE' | 'G4_EXTREME_PINCH' | 'FRESH_BO5';
+export type SeriesPresetId = 'G3_LIVE' | 'G4_EXTREME_PINCH' | 'G5_PINCH' | 'FRESH_BO5';
 
 interface DraftWarRoomProps {
   games: GameDraftState[];
@@ -101,6 +102,7 @@ export function DraftWarRoom({
 
   // Optional live Gemini API coach panel
   const [showGeminiConfig, setShowGeminiConfig] = useState(false);
+  const [simulatingPinch, setSimulatingPinch] = useState(false);
   const [geminiKey, setGeminiKey] = useState('');
   const [geminiLoading, setGeminiLoading] = useState(false);
   const [geminiBrief, setGeminiBrief] = useState<string | null>(null);
@@ -154,6 +156,31 @@ export function DraftWarRoom({
     () => computeRoleDepletion(games, activeGameNumber, fearlessMode),
     [games, activeGameNumber, fearlessMode]
   );
+
+  const opponentForPinch =
+    blueTeam.id === 'c9' ? redTeam : blueTeam;
+
+  const pinchTargetBans = useMemo(
+    () =>
+      activeGameNumber >= 4
+        ? computeGame5TargetBans(games, activeGameNumber, fearlessMode, opponentForPinch.roster)
+        : [],
+    [games, activeGameNumber, fearlessMode, opponentForPinch]
+  );
+
+  const handleSimulateG1ToG5 = () => {
+    if (simulatingPinch) return;
+    setSimulatingPinch(true);
+    onApplyPreset('G5_PINCH');
+    onSelectGame(1);
+    const steps = [2, 3, 4, 5];
+    steps.forEach((gn, idx) => {
+      window.setTimeout(() => {
+        onSelectGame(gn);
+        if (gn === 5) setSimulatingPinch(false);
+      }, (idx + 1) * 650);
+    });
+  };
 
   const blueBans = useMemo(
     () => activeGame.actions.filter((a) => a.side === 'BLUE' && a.type === 'BAN'),
@@ -368,7 +395,20 @@ export function DraftWarRoom({
               title="Load Game 4 stress test with 30 meta champions already sealed in the Fearless Vault"
             >
               <Flame className="h-3 w-3 text-[#E85B5E]" />
-              G4 Pinch (30 Sealed)
+              G4 Pinch (30)
+            </button>
+            <button
+              type="button"
+              onClick={handleSimulateG1ToG5}
+              className={`inline-flex items-center gap-1 rounded-[2px] px-2 py-1 font-mono text-[11px] font-bold transition-colors ${
+                activePreset === 'G5_PINCH' || simulatingPinch
+                  ? 'border border-[#0AC8B9] bg-[#0AC8B9]/22 text-[#F0E6D2]'
+                  : 'border border-[#0AC8B9]/65 bg-[#061A24] text-[#0AC8B9] hover:bg-[#0AC8B9]/18'
+              }`}
+              title="Animate Game 1 -> Game 5 Fearless pool exhaustion (0 -> 40 sealed champions) and surface top 3 Game 5 target bans"
+            >
+              <FastForward className="h-3 w-3" />
+              {simulatingPinch ? `Simulating G${activeGameNumber}...` : 'Sim G1→G5 Pinch (40)'}
             </button>
             <button
               type="button"
@@ -817,6 +857,29 @@ export function DraftWarRoom({
               </div>
             ))}
           </div>
+
+          {/* Game 4-5 Opponent Target-Ban Pinch Alert */}
+          {pinchTargetBans.length > 0 && (
+            <div className="mt-3 rounded-[2px] border border-[#D13639]/70 bg-[#D13639]/12 px-3 py-2 space-y-1.5">
+              <div className="flex items-center justify-between font-mono text-[10px] font-bold text-[#E85B5E]">
+                <span>GAME {activeGameNumber} FEARLESS PINCH — TOP 3 TARGET BANS vs {opponentForPinch.tag}</span>
+                <span>{lockouts.length} SEALED</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {pinchTargetBans.map((tb) => (
+                  <span
+                    key={tb.championId}
+                    className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#E85B5E]/60 bg-[#091428] px-2 py-0.5 font-mono text-[11px] text-[#F0E6D2]"
+                  >
+                    <span className="font-bold text-[#E85B5E]">BAN {tb.championName}</span>
+                    <span className="text-[#A09B8C]">
+                      ({tb.playerHandle} · {tb.role} · {tb.winRate}% WR)
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Vault Champion Chips grouped by Game */}
           {lockouts.length === 0 ? (

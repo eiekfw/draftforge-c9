@@ -3,8 +3,10 @@ import {
   TOURNAMENT_DRAFT_ORDER,
   assignRolesToPicks,
   compareBranches,
+  computeGame5TargetBans,
   computeRoleDepletion,
   createGame4ExtremePinchSeries,
+  createGame5PinchSeries,
   createSeededBo5Series,
   createSeededBranches,
   evaluateComposition,
@@ -149,6 +151,22 @@ describe('Tactical Recommendation Engine', () => {
     );
     for (const r of recs) {
       expect(lockedIds.has(r.championId)).toBe(false);
+    }
+  });
+
+  it('seals 40 unique champions in Game 5 Pinch preset and recommends top 3 unsealed target bans', () => {
+    const g5 = createGame5PinchSeries('c9', 'fly');
+    const lockouts = getFearlessLockouts(g5, 5, 'HARD_FEARLESS');
+    expect(lockouts).toHaveLength(40);
+    expect(new Set(lockouts.map((l) => l.championId)).size).toBe(40);
+
+    const fly = TEAM_PROFILES.find((t) => t.id === 'fly')!;
+    const bans = computeGame5TargetBans(g5, 5, 'HARD_FEARLESS', fly.roster);
+    expect(bans.length).toBeGreaterThan(0);
+    expect(bans.length).toBeLessThanOrEqual(3);
+    const lockedSet = new Set(lockouts.map((l) => l.championId));
+    for (const b of bans) {
+      expect(lockedSet.has(b.championId)).toBe(false);
     }
   });
 });

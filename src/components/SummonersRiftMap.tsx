@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Clock, Pause, Play } from 'lucide-react';
 import type { MapEventPoint } from '../types/esports';
 
 interface SummonersRiftMapProps {
@@ -17,14 +18,31 @@ export function SummonersRiftMap({
   redEvents,
 }: SummonersRiftMapProps) {
   const [layer, setLayer] = useState<LayerFilter>('ALL');
+  const [clockMin, setClockMin] = useState<number>(14);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [selectedEvent, setSelectedEvent] = useState<MapEventPoint | null>(
     blueEvents[0] ?? redEvents[0] ?? null
   );
 
+  useEffect(() => {
+    if (!isPlaying) return;
+    const timer = window.setInterval(() => {
+      setClockMin((prev) => (prev >= 14 ? 2 : Number((prev + 0.5).toFixed(1))));
+    }, 320);
+    return () => window.clearInterval(timer);
+  }, [isPlaying]);
+
   const combined = [
     ...blueEvents.map((e) => ({ ...e, teamTag: blueTag, dotColor: '#0AC8B9' })),
     ...redEvents.map((e) => ({ ...e, teamTag: redTag, dotColor: '#D13639' })),
-  ].filter((e) => (layer === 'ALL' ? true : e.type === layer));
+  ].filter((e) => (layer === 'ALL' ? true : e.type === layer) && e.minute <= clockMin + 0.25);
+
+  const phaseLabel =
+    clockMin < 4.5
+      ? '03:30 RIVER / SCUTTLE PATHING'
+      : clockMin < 8.5
+      ? '06:00 VOIDGRUBS vs FIRST DRAGON'
+      : '14:00 RIFT HERALD & PLATE TEMPO';
 
   return (
     <div className="flex flex-col gap-3">
@@ -64,6 +82,49 @@ export function SummonersRiftMap({
             {redTag}
           </span>
         </div>
+      </div>
+
+      {/* Interactive 0:00 -> 14:00 Macro Timeline Scrubber */}
+      <div className="hex-recessed rounded-[2px] px-3 py-2.5 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPlaying && clockMin >= 14) setClockMin(2);
+                setIsPlaying((v) => !v);
+              }}
+              className="hex-btn-gold inline-flex items-center gap-1.5 rounded-[2px] px-2.5 py-1 font-mono text-[11px] font-bold"
+            >
+              {isPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+              {isPlaying ? 'Pause 0–14m' : 'Play 0–14m Tempo'}
+            </button>
+            <div className="flex items-center gap-1.5 font-mono text-xs text-[#F0E6D2] tabular-nums">
+              <Clock className="h-3.5 w-3.5 text-[#C8AA6E]" />
+              <span className="font-bold text-[#E8B956]">
+                {String(Math.floor(clockMin)).padStart(2, '0')}:
+                {clockMin % 1 >= 0.5 ? '30' : '00'}
+              </span>
+              <span className="text-[10px] text-[#A09B8C]">({combined.length} events)</span>
+            </div>
+          </div>
+          <span className="font-mono text-[10px] font-semibold text-[#0AC8B9]">
+            {phaseLabel}
+          </span>
+        </div>
+        <input
+          type="range"
+          aria-label="Macro timeline minute scrubber"
+          min={2}
+          max={14}
+          step={0.5}
+          value={clockMin}
+          onChange={(e) => {
+            setIsPlaying(false);
+            setClockMin(Number(e.target.value));
+          }}
+          className="h-1.5 w-full cursor-pointer accent-[#C8AA6E]"
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_240px]">

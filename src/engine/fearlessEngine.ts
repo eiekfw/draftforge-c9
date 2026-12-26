@@ -474,6 +474,109 @@ export function createGame4ExtremePinchSeries(
   ];
 }
 
+/**
+ * Maximum BO5 Game 5 Silver Scrapes Fearless Stress-Test:
+ * 40 unique champions sealed across Games 1–4, pushing multiple roles into CRITICAL
+ * pool exhaustion and exposing top 3 opponent comfort target-bans for Game 5!
+ */
+export function createGame5PinchSeries(
+  blueTeamId = 'c9',
+  redTeamId = 'fly'
+): GameDraftState[] {
+  const g4Base = createGame4ExtremePinchSeries(blueTeamId, redTeamId);
+  const g4FullActions: DraftAction[] = [
+    ...g4Base[3].actions,
+    { stepIndex: 4, side: 'BLUE', type: 'BAN', championId: 'poppy' },
+    { stepIndex: 5, side: 'RED', type: 'BAN', championId: 'bard' },
+    { stepIndex: 6, side: 'BLUE', type: 'PICK', championId: 'ornn', assignedRole: 'TOP' },
+    { stepIndex: 7, side: 'RED', type: 'PICK', championId: 'viego', assignedRole: 'JGL' },
+    { stepIndex: 8, side: 'RED', type: 'PICK', championId: 'sylas', assignedRole: 'MID' },
+    { stepIndex: 9, side: 'BLUE', type: 'PICK', championId: 'jarvaniv', assignedRole: 'JGL' },
+    { stepIndex: 10, side: 'BLUE', type: 'PICK', championId: 'syndra', assignedRole: 'MID' },
+    { stepIndex: 11, side: 'RED', type: 'PICK', championId: 'caitlyn', assignedRole: 'BOT' },
+    { stepIndex: 12, side: 'RED', type: 'BAN', championId: 'lulu' },
+    { stepIndex: 13, side: 'BLUE', type: 'BAN', championId: 'jayce' },
+    { stepIndex: 14, side: 'RED', type: 'BAN', championId: 'zeri' },
+    { stepIndex: 15, side: 'BLUE', type: 'BAN', championId: 'camille' },
+    { stepIndex: 16, side: 'RED', type: 'PICK', championId: 'aatrox', assignedRole: 'TOP' },
+    { stepIndex: 17, side: 'BLUE', type: 'PICK', championId: 'xayah', assignedRole: 'BOT' },
+    { stepIndex: 18, side: 'BLUE', type: 'PICK', championId: 'rakan', assignedRole: 'SUP' },
+    { stepIndex: 19, side: 'RED', type: 'PICK', championId: 'thresh', assignedRole: 'SUP' },
+  ];
+
+  return [
+    g4Base[0],
+    g4Base[1],
+    g4Base[2],
+    { ...g4Base[3], actions: g4FullActions, winner: 'BLUE' }, // Tied 2-2 heading into Silver Scrapes G5!
+    { gameNumber: 5, blueTeamId, redTeamId, actions: [], winner: null },
+  ];
+}
+
+export interface PinchTargetBan {
+  championId: string;
+  championName: string;
+  playerHandle: string;
+  role: Role;
+  winRate: number;
+  comfort: string;
+}
+
+/**
+ * Identifies the top 3 remaining un-sealed opponent comfort picks under active Fearless lockouts,
+ * giving coaches an instant Game 4–5 target-ban pinch plan.
+ */
+export function computeGame5TargetBans(
+  games: GameDraftState[],
+  activeGameNumber: number,
+  mode: FearlessMode,
+  opponentRoster: { handle: string; role: Role; pool: { championId: string; winRate: number; games: number; comfort: string }[] }[]
+): PinchTargetBan[] {
+  const lockedSet = new Set(
+    getFearlessLockouts(games, activeGameNumber, mode).map((l) => l.championId)
+  );
+  const candidates: (PinchTargetBan & { score: number })[] = [];
+
+  for (const player of opponentRoster) {
+    const remaining = player.pool.filter((p) => !lockedSet.has(p.championId));
+    const lockedCount = player.pool.length - remaining.length;
+    for (const entry of remaining) {
+      const champ = CHAMPION_MAP.get(entry.championId);
+      if (!champ) continue;
+      const comfortBonus = entry.comfort === 'SIGNATURE' ? 28 : entry.comfort === 'COMFORT' ? 16 : 8;
+      // Higher score when player's pool is already pinched down to their last 1-2 comfort picks!
+      const pinchUrgency = lockedCount * 14;
+      candidates.push({
+        championId: entry.championId,
+        championName: champ.name,
+        playerHandle: player.handle,
+        role: player.role,
+        winRate: entry.winRate,
+        comfort: entry.comfort,
+        score: entry.winRate + comfortBonus + pinchUrgency + entry.games * 2,
+      });
+    }
+  }
+
+  candidates.sort((a, b) => b.score - a.score);
+  const seen = new Set<string>();
+  const top: PinchTargetBan[] = [];
+  for (const c of candidates) {
+    if (seen.has(c.championId)) continue;
+    seen.add(c.championId);
+    top.push({
+      championId: c.championId,
+      championName: c.championName,
+      playerHandle: c.playerHandle,
+      role: c.role,
+      winRate: c.winRate,
+      comfort: c.comfort,
+    });
+    if (top.length >= 3) break;
+  }
+  return top;
+}
+
 export function createFreshBo5Series(
   blueTeamId = 'c9',
   redTeamId = 'fly'
